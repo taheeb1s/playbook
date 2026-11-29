@@ -1,20 +1,24 @@
 # Bobcats Playbook
 
-View-only playbook for Delta Bobcats players. Open the site, pick your level at the top, choose a folder, and press **Run play**.
+Two pages live in this repository.
 
-## Links by level
+## index.html: the player site (view only)
 
-Add one of these to the end of the site link to open straight to a level:
+Players open the site link, pick their level at the top, choose a folder, and press **Run play**. Nothing they do can change a play.
 
-- Varsity: no ending needed (or `#team`)
+Add one of these to the end of the link to open straight to a level:
+
+- Varsity: no ending needed
 - JV: `#team-jv`
 - 8th grade: `#team-8th`
 - 7th grade: `#team-7th`
 
-## Updating the plays
+To update the plays: in the playbook, click **Download team website file**, rename it to `index.html`, and upload it here over the old one.
 
-1. In the playbook on Claude, share the plays you want players to see.
-2. Click **Download team website file**. It saves as `team-playbook.html`.
-3. Rename it to `index.html` and upload it here, replacing the old one.
+## coach.html: a free playbook for other coaches
 
-The link stays the same. GitHub Pages usually shows the update within a minute or two.
+Send other coaches the site link with `coach.html` on the end. Each coach gets their own empty playbook with every tool. They can't see your plays, and you can't see theirs.
+
+- Their plays save in their own browser, on that device. **Back up all plays** saves a file they can keep or load on another device with **Import plays**.
+- **Download team website file** makes a view-only site for their own players.
+- Plays can be traded between coaches with **Export this play** or **Back up all plays**, then **Import plays**.
