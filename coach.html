@@ -294,9 +294,10 @@ body.ro .backup-sec,body.ro #export-play{display:none!important}
       <button class="btn danger" id="del-play">Delete play</button>
     </div>
     <div id="team-sec" class="team-sec" hidden>
-      <button class="btn" id="team-view-btn">Open team view</button>
+      <button class="btn primary" id="player-link-btn">Copy player link</button>
+      <button class="btn" id="team-view-btn" style="margin-top:6px">Open team view</button>
       <button class="btn" id="team-site-btn" style="margin-top:6px">Download team website file</button>
-      <p class="note">Both show only your shared plays, with nothing players can change. The website file works anywhere, like GitHub Pages or Google Drive, with no Claude account. Download it again after you change plays.</p>
+      <p class="note">Each one shows players only your shared plays, with nothing they can change. The player link is the easiest: text it to your team and it opens on any phone, no account needed. Make a new link after you change plays.</p>
     </div>
     <div class="backup-sec">
       <div class="row">
@@ -495,13 +496,24 @@ body.ro .backup-sec,body.ro #export-play{display:none!important}
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" id="imp-cancel">Cancel</button><button class="btn primary" id="imp-go">Import</button></div>
   </div>
 </div>
+<div id="link-modal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="link-title">
+    <div class="sheet-head"><h2 id="link-title">Player link: <span id="link-level"></span></h2><button class="btn" id="link-done">Done</button></div>
+    <textarea id="link-text" readonly rows="4" style="font-size:12px;word-break:break-all"></textarea>
+    <p class="note" id="link-note"></p>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn primary" id="link-copy">Copy link</button></div>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
 'use strict';
 // A team website file carries its plays here; the live app leaves it empty.
-const STATIC=window.__TEAM_DATA__||null;
+let STATIC=window.__TEAM_DATA__||null;
+// A player link carries the plays in the address itself: #l=jv&p=...
+const LINK=(()=>{try{const h=new URLSearchParams(location.hash.slice(1));const p=h.get('p');return p?{p,l:h.get('l')}:null;}catch(e){return null;}})();
+let linkLevel=null;
 // The page's own source, captured before anything renders, for building the team website file.
 const SRC=(()=>{try{
   const hc=document.head.cloneNode(true);hc.querySelectorAll('script').forEach(x=>x.remove());
@@ -1817,7 +1829,7 @@ function renderTeamBar(){
   $('play-name').readOnly=readOnly;$('ph-note').readOnly=readOnly;
 }
 function startMode(){
-  if(STATIC)return;
+  if(STATIC||LINK)return;
   const want=isTeamHash();
   if(want&&readOnly&&levelFromHash()!==level){level=levelFromHash();}
   if(want===readOnly&&store.mode!=='pending'&&!want)return;
@@ -2101,7 +2113,7 @@ function initStatic(){
   teamName=typeof STATIC.teamName==='string'?STATIC.teamName:'';renderBrand();
   folders=(STATIC.folders||[]).filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),name:String(x.name),desc:x.desc||''}));
   for(const L of LEVELS)rosters[L.id]=fixRoster(STATIC.rosters&&STATIC.rosters[L.id]);
-  level=isTeamHash()?levelFromHash():'varsity';roster=rosters[level];
+  level=linkLevel||(isTeamHash()?levelFromHash():'varsity');roster=rosters[level];
   for(const d of STATIC.plays||[])library.set(d.id,libEntry(d));
   teamMsg=library.size?'':'No plays in this playbook yet.';
   store.mode='static';
@@ -2201,8 +2213,63 @@ async function downloadTeamSite(){
   if(await saveFile('team-playbook.html',html,'text/html'))toast('Saved team-playbook.html with '+data.plays.length+(data.plays.length===1?' play.':' plays.'));
 }
 $('team-site-btn').onclick=downloadTeamSite;
+// ---------------- player links
+const PLAYER_BASE='https://taheeb1s.github.io/playbook/view.html';
+function playerBase(){
+  try{if(/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname))return new URL('view.html',location.href).href.split('#')[0];}catch(e){}
+  return PLAYER_BASE;
+}
+const b64url=u8=>{let t='';for(let i=0;i<u8.length;i+=0x8000)t+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const unb64url=str=>{str=str.replace(/-/g,'+').replace(/_/g,'/');while(str.length%4)str+='=';const bin=atob(str);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;};
+async function packData(obj){
+  const txt=new TextEncoder().encode(JSON.stringify(obj));
+  try{if(typeof CompressionStream==='function'){const cs=new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'));return'z'+b64url(new Uint8Array(await new Response(cs).arrayBuffer()));}}catch(e){}
+  return'j'+b64url(txt);
+}
+async function unpackData(str){
+  let bytes=unb64url(str.slice(1));
+  if(str[0]==='z'){const ds=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));bytes=new Uint8Array(await new Response(ds).arrayBuffer());}
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function buildLinkData(){
+  const td=buildTeamData();
+  return{v:1,t:teamName,e:td.exported,f:td.folders.map(x=>[x.id,x.name,x.desc||'']),
+    r:Object.fromEntries(LEVELS.map(L=>[L.id,IDS.map(s2=>{const p=rosters[L.id].players.find(q=>q.id===rosters[L.id].lineup[s2]);return p?[p.num,p.name]:['',''];})])),
+    p:td.plays.map(x=>{const o=JSON.parse(x.json);for(const k of ['id','name','updated','folder','shared','created'])delete o[k];
+      return{i:x.id,n:x.name,u:x.updated,f:x.folder,p:o,fj:x.flowJson?JSON.parse(x.flowJson):null,fn:x.flowName||''};})};
+}
+function expandLinkData(d){
+  return{teamName:d.t||'',exported:d.e||0,folders:(d.f||[]).map(a=>({id:String(a[0]),name:String(a[1]),desc:a[2]||''})),
+    rosters:Object.fromEntries(Object.entries(d.r||{}).map(([lv,arr])=>[lv,{players:(arr||[]).map((a,i)=>({id:'s'+(i+1),num:String(a[0]||''),name:String(a[1]||'')})),lineup:Object.fromEntries(IDS.map((s2,i)=>[s2,'s'+(i+1)]))}])),
+    plays:(d.p||[]).map(x=>({id:String(x.i),name:x.n,updated:x.u,folder:x.f||'',shared:true,json:JSON.stringify({...x.p,id:x.i,name:x.n,updated:x.u,folder:x.f||''}),flowJson:x.fj?JSON.stringify(x.fj):'',flowName:x.fn||''}))};
+}
+async function makePlayerLink(){
+  flushSave();
+  const data=buildLinkData();
+  if(!data.p.length){toast('Share at least one play with the team first.');return;}
+  const link=playerBase()+'#'+(level!=='varsity'?'l='+level+'&':'')+'p='+(await packData(data));
+  $('link-text').value=link;
+  $('link-level').textContent=levelName(level);
+  const n=data.p.length;
+  $('link-note').textContent='This link has '+n+(n===1?' shared play':' shared plays')+' and opens on '+levelName(level)+'. If you change plays, make a new link and send it again.'+(link.length>20000?' It\u2019s a long link. If an app cuts it off, share fewer plays or send it by email.':'');
+  $('link-modal').hidden=false;
+}
+async function copyLink(){
+  const ta=$('link-text');
+  try{await navigator.clipboard.writeText(ta.value);toast('Link copied. Paste it in a text, email or group chat.');return;}catch(e){}
+  ta.focus();ta.select();try{if(document.execCommand('copy')){toast('Link copied.');return;}}catch(e){}
+  toast('Press and hold the link to copy it.');
+}
+$('player-link-btn').onclick=makePlayerLink;
+$('link-copy').onclick=copyLink;
+$('link-done').onclick=()=>{$('link-modal').hidden=true;};
 renderBrand();
 if(STATIC){initStatic();}
+else if(LINK){
+  readOnly=true;offMode='script';document.body.classList.add('static');renderTeamBar();setStatus('Loading plays…');renderAll();
+  unpackData(LINK.p).then(d=>{STATIC=expandLinkData(d);if(LINK.l&&LEVELS.some(x=>x.id===LINK.l))linkLevel=LINK.l;initStatic();})
+    .catch(()=>{teamMsg='This link didn\u2019t open. It may have been cut off. Ask your coach to send it again.';setStatus('');renderAll();});
+}
 else{
   readOnly=isTeamHash();if(readOnly)level=levelFromHash();roster=rosters[level];
   renderTeamBar();
