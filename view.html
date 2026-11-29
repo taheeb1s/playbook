@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -83,7 +84,9 @@ button{cursor:pointer}
 
 .stage{min-width:0}
 .court-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px}
-#court{display:block;width:100%;max-width:max(330px,calc((100dvh - 300px) * 1.06));margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#court{display:block;width:100%;max-width:max(330px,calc((100dvh - 300px) * 1.06));}
+#court.full{max-width:max(300px,calc((100dvh - 260px) * 0.57));}
+#court{margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #court .floor{fill:var(--court)}
 #court .oob{fill:var(--surface2)}
 #court .cl{fill:none;stroke:var(--courtline);stroke-width:.17}
@@ -245,6 +248,10 @@ body.static .level-note{display:none}
 .textin:focus{outline:none;border-color:var(--accent)}
 .backup-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
 body.ro .backup-sec,body.ro #export-play{display:none!important}
+.ln.lookln{stroke:var(--accent);stroke-dasharray:.15 .55;stroke-width:.32}
+.lookring{fill:none;stroke:var(--accent);stroke-width:.24;stroke-dasharray:.5 .35}
+.lookon .ln.lookln{stroke-width:.45}
+.lookon .lookring{stroke-width:.4}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;z-index:50}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .scrim{display:none}
@@ -333,7 +340,22 @@ body.ro .backup-sec,body.ro #export-play{display:none!important}
         <line class="cl board" x1="22" y1="4" x2="28" y2="4"/>
         <line class="cl" x1="25" y1="4" x2="25" y2="4.5"/>
         <circle class="cl" cx="25" cy="5.25" r="0.75"/>
-        <path class="cl" d="M19 47A6 6 0 0 1 31 47"/>
+        <path class="cl" id="hc-mid" d="M19 47A6 6 0 0 1 31 47"/>
+        <g id="fc-lines" style="display:none">
+          <rect class="oob" x="-4" y="51" width="58" height="47"/>
+          <rect class="floor" x="-0.6" y="47" width="51.2" height="47.6"/>
+          <rect class="paint" x="19" y="75" width="12" height="19"/>
+          <rect class="cl" x="19" y="75" width="12" height="19"/>
+          <rect class="cl" x="0" y="47" width="50" height="47"/>
+          <circle class="cl" cx="25" cy="47" r="6"/>
+          <path class="cl" d="M19 75A6 6 0 0 1 31 75"/>
+          <path class="cl dash" d="M19 75A6 6 0 0 0 31 75"/>
+          <path class="cl" d="M5.25 94V88.75A19.75 19.75 0 0 1 44.75 88.75V94"/>
+          <path class="cl" d="M18.3 87H19M18.3 86H19M31 87H31.7M31 86H31.7M18.3 83H19M31 83H31.7M18.3 80H19M31 80H31.7M18.3 77H19M31 77H31.7"/>
+          <line class="cl board" x1="22" y1="90" x2="28" y2="90"/>
+          <line class="cl" x1="25" y1="90" x2="25" y2="89.5"/>
+          <circle class="cl" cx="25" cy="88.75" r="0.75"/>
+        </g>
         <g id="layer"></g>
       </svg>
     </div>
@@ -346,6 +368,7 @@ body.ro .backup-sec,body.ro #export-play{display:none!important}
       <button class="tool" data-tool="dribble" title="Dribble (D)"><svg viewBox="0 0 26 20"><path d="M3 15l2-3 2 3 2-3 2 3 2-3 2 3 2-3 2 2"/><path class="fill" d="M24 13 19.4 10.4 19.2 15.4z"/></svg>Dribble</button>
       <button class="tool" data-tool="screen" title="Screen (S)"><svg viewBox="0 0 26 20"><path d="M3 15 18 6M15.5 2.2l5 7.6"/></svg>Screen</button>
       <button class="tool" data-tool="pass" title="Pass (P)"><svg viewBox="0 0 26 20"><path d="M3 15 18 7" stroke-dasharray="3 2.5"/><path class="fill" d="M23 4.5 17.2 4.6 19.4 9.4z"/></svg>Pass</button>
+      <button class="tool" data-tool="look" title="Look (L)"><svg viewBox="0 0 26 20"><path d="M3 15 15 8" stroke-dasharray="1 2.6"/><circle cx="19.5" cy="5.5" r="4"/></svg>Look</button>
       <button class="tool" data-tool="erase" title="Erase (E)"><svg viewBox="0 0 26 20"><path d="M8 17h12M5.5 12.5l7-7.5 6 5.5-6.5 7H9z"/></svg>Erase</button>
       <button class="tool sep" id="undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 26 20"><path d="M8 5 4 9l4 4M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
     </div>
@@ -387,6 +410,9 @@ body.ro .backup-sec,body.ro #export-play{display:none!important}
       <p class="note" id="share-note" style="margin-bottom:8px"></p>
       <label class="inline">Folder <select id="folder-sel"></select></label>
       <button class="btn small" id="export-play" style="margin-top:8px">Export this play</button>
+      <p class="sublabel">Court</p>
+      <div class="seg" id="court-sel"><button data-court="half">Half court</button><button data-court="full">Full court</button></div>
+      <p class="note" id="court-note"></p>
       <p class="sublabel">Ball starts with</p>
       <div class="seg" id="ball-sel"></div>
       <p class="note" id="ball-note"></p>
@@ -427,6 +453,8 @@ body.ro .backup-sec,body.ro #export-play{display:none!important}
         <button data-def="23">2-3 zone</button>
         <button data-def="32">3-2 zone</button>
         <button data-def="131">1-3-1 zone</button>
+        <button data-def="p221" hidden>2-2-1 press</button>
+        <button data-def="p1211" hidden>1-2-1-1 press</button>
       </div>
       <p class="sublabel">How quick the defense reacts</p>
       <div class="seg" id="react-seg">
@@ -524,6 +552,10 @@ const IDS=['1','2','3','4','5'];
 const HOOP={x:25,y:5.25};
 const DT=1/60;
 const REACT={lazy:{max:11,gain:3,stuck:0.95,iq:0},solid:{max:14.5,gain:4,stuck:0.65,iq:0},elite:{max:18,gain:5.5,stuck:0.4,iq:1}};
+const PRESSES={
+  p221:[[17,80],[33,80],[11,62],[39,62],[25,44]],
+  p1211:[[25,84],[14,74],[36,74],[25,60],[25,42]]
+};
 const ZONES={
   '23':[[18.5,19],[31.5,19],[12,9],[38,9],[25,7.5]],
   '32':[[25,25],[13.5,18],[36.5,18],[18,8.5],[32,8.5]],
@@ -560,7 +592,9 @@ function chaikin(p){
 const smooth=p=>chaikin(chaikin(p));
 function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y;const l2=dx*dx+dy*dy;let t=l2?((p.x-a.x)*dx+(p.y-a.y)*dy)/l2:0;t=clamp(t,0,1);return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy));}
 function polyDist(p,poly){if(poly.length===1)return dist(p,poly[0]);let m=1e9;for(let i=1;i<poly.length;i++)m=Math.min(m,segDist(p,poly[i-1],poly[i]));return m;}
-const clampCourt=p=>({x:f(clamp(p.x,-3,53)),y:f(clamp(p.y,-3,49))});
+let COURT_H=47;
+const clampCourt=p=>({x:f(clamp(p.x,-3,53)),y:f(clamp(p.y,-3,COURT_H+2))});
+const inBounds=p=>p.x>=0&&p.x<=50&&p.y>=0&&p.y<=COURT_H;
 const ease=u=>0.5*u+0.5*(1-Math.cos(Math.PI*u))/2;
 const dPath=pts=>'M'+pts.map(p=>f(p.x)+' '+f(p.y)).join('L');
 const flipPt=(p,m)=>m?{x:50-p.x,y:p.y}:{x:p.x,y:p.y};
@@ -633,7 +667,7 @@ function normalize(p){
   if(!p||typeof p!=='object')return b;
   const out={id:typeof p.id==='string'?p.id:b.id,name:typeof p.name==='string'?p.name:b.name,
     ball:IDS.includes(p.ball)?p.ball:'1',start:{},phases:[],
-    folder:typeof p.folder==='string'?p.folder:'',shared:!!p.shared,continuity:!!p.continuity,cycles:clamp(parseInt(p.cycles,10)||3,2,6),flow:typeof p.flow==='string'?p.flow:'auto',
+    court:p.court==='full'?'full':'half',folder:typeof p.folder==='string'?p.folder:'',shared:!!p.shared,continuity:!!p.continuity,cycles:clamp(parseInt(p.cycles,10)||3,2,6),flow:typeof p.flow==='string'?p.flow:'auto',
     shooters:Array.isArray(p.shooters)?IDS.filter(id=>p.shooters.includes(id)):['1','2','3'],
     rules:Array.isArray(p.rules)?p.rules.filter(r=>r&&RULE_TYPES.includes(r.type)).map(r=>({type:r.type,players:Array.isArray(r.players)?IDS.filter(id=>r.players.includes(id)):[],target:typeof r.target==='string'?r.target:'cutter'})):[],
     created:+p.created||Date.now(),updated:+p.updated||Date.now()};
@@ -643,7 +677,8 @@ function normalize(p){
     const acts={};
     if(q&&q.acts)for(const id of IDS){const a=q.acts[id];if(a&&['cut','dribble','screen'].includes(a.type)&&Array.isArray(a.pts)){const pts=a.pts.filter(z=>z&&isFinite(z.x)&&isFinite(z.y)).map(z=>({x:+z.x,y:+z.y}));if(pts.length)acts[id]={type:a.type,pts};}}
     const pass=q&&q.pass&&IDS.includes(q.pass.from)&&IDS.includes(q.pass.to)?{from:q.pass.from,to:q.pass.to}:null;
-    out.phases.push({acts,pass,note:q&&typeof q.note==='string'?q.note:''});
+    const look=q&&q.look&&IDS.includes(q.look.from)&&IDS.includes(q.look.to)&&q.look.from!==q.look.to?{from:q.look.from,to:q.look.to}:null;
+    out.phases.push({acts,pass,look,note:q&&typeof q.note==='string'?q.note:''});
   }
   if(!out.phases.length)out.phases.push({acts:{},pass:null,note:''});
   return out;
@@ -679,11 +714,14 @@ function buildTimeline(play,cyc,flow){
       const end={};for(const id of IDS)end[id]=paths[id]?{...paths[id].poly[paths[id].poly.length-1]}:{...start[id]};
       let pass=null;
       if(P.pass){const from=map[P.pass.from],to=map[P.pass.to];if(from!==to)pass={from,to,a:end[from],b:end[to],len:dist(end[from],end[to]),valid:from===holder};}
-      const moveT=maxL>0?Math.max(0.9,maxL/13):(pass?0.2:0.6);
+      let look=null;
+      if(P.look){const from=map[P.look.from],to=map[P.look.to];if(from!==to)look={from,to,a:end[from],b:end[to],valid:from===holder};}
+      const moveT=maxL>0?Math.max(0.9,maxL/13):(pass||look?0.2:0.6);
+      const lookT=look&&look.valid?0.7:0;
       const passT=pass?Math.max(0.45,pass.len/PASS_SPEED):0;
-      const dur=moveT+passT+0.25;
+      const dur=moveT+lookT+passT+0.25;
       const prevScreens=lastScreens.filter(id=>!paths[id]);
-      phases.push({t0:t,moveT,passT,dur,start,end,paths,holder,pass,prevScreens,c,gc,j,mirror,src});
+      phases.push({t0:t,moveT,lookT,passT,dur,start,end,paths,holder,pass,look,prevScreens,c,gc,j,mirror,src});
       lastScreens=IDS.filter(id=>paths[id]&&paths[id].type==='screen');
       t+=dur;pos=end;if(pass&&pass.valid)holder=pass.to;
     });
@@ -742,7 +780,9 @@ function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a
 function makeOLearn(){return{aggr:{'1':1,'2':1,'3':1,'4':1,'5':1},w:{backdoor:0.35,curl:0.35,slip:0.35},needShift:0};}
 function makeLearn(react){const R=REACT[react]||REACT.solid;return{iq:[R.iq,R.iq,R.iq,R.iq,R.iq],tight:{},zbias:{x:0,y:0}};}
 function simulate(tl,play,o){
-  const mode=o.defense,hasD=mode!=='off',live=!!o.live&&hasD,smart=(o.smart||live)&&hasD,adjust=o.adjust&&hasD;
+  const FULL=play.court==='full';COURT_H=FULL?94:47;
+  const mode0=o.defense,isPress=!!PRESSES[mode0]&&FULL;let pressOn=isPress;
+  const mode=isPress?'man':mode0,hasD=mode0!=='off',live=!!o.live&&hasD,smart=(o.smart||live)&&hasD,adjust=o.adjust&&hasD;
   const helpOn=adjust||live;
   const R=REACT[o.react]||REACT.solid;
   const rng=live?mulberry(o.seed||1):()=>0.5;
@@ -776,7 +816,7 @@ function simulate(tl,play,o){
   const cutCool={},denyT={};
   // ball
   let holder=play.ball,air=null,catchT=0,lastPasser=null,ended=null,endAt=Infinity,pendingShot=null;
-  const passDone=new Set();
+  const passDone=new Set(),lookDone=new Set();
   // offense overrides (drives and recoveries)
   const ovr={};let drive=null,lastDriveCheck=-1;const driveCool={};
   // defense
@@ -790,6 +830,11 @@ function simulate(tl,play,o){
 
   function manTarget(i,S,B){
     const id=assign[i];const O=S.pos[id];const u=unit(O,HOOP);
+    if(FULL&&O.y>47){
+      // full-court pressure: tight on the ball, denying the next pass
+      if(holder===id&&!air)return inBounds(O)?{x:O.x+u.x*2.6,y:O.y+u.y*2.6}:{x:O.x+u.x*3.5,y:Math.min(O.y+u.y*3.5,COURT_H-1)};
+      const ub=unit(O,B);return{x:O.x+ub.x*1.8+u.x*1.4,y:O.y+ub.y*1.8+u.y*1.4};
+    }
     if(holder===id&&!air){const g=adjust&&!shooters.has(id)?4.2:3;return{x:O.x+u.x*g,y:O.y+u.y*g};}
     const dB=dist(O,B),dH=dist(O,HOOP);
     const tight=adjust?(learn.tight[id]||0):0;
@@ -799,6 +844,26 @@ function simulate(tl,play,o){
     const w=unit(p,B);const s=clamp(dB*0.1,0,2.8);p={x:p.x+w.x*s,y:p.y+w.y*s};
     if(tight>0&&dB<24){const ub=unit(O,B);const pd={x:O.x+ub.x*2.0+u.x*0.8,y:O.y+ub.y*2.0+u.y*0.8};p=lerpP(p,pd,tight===1?0.5:0.9);}
     return p;
+  }
+  let trapKey=null,t_cur=0;
+  function pressTargets(S,B){
+    const spots=PRESSES[mode0];const shift=clamp(B.y-88,-46,6)*0.85;
+    const sp=spots.map(([x,y])=>({x:clamp(x+(B.x-25)*0.35,3,47),y:clamp(y+shift,2,COURT_H-1)}));
+    const out=sp.map(p=>({...p}));const used=new Set();
+    if(holder&&!air&&inBounds(P_cur[holder])){
+      const hp=P_cur[holder];
+      const trapNow=hp.x<15||hp.x>35||t_cur-catchT>0.8;
+      if(trapNow){
+        const order=[0,1,2,3,4].sort((a,b)=>dist(def[a],hp)-dist(def[b],hp));const[a1,a2]=order;
+        const up=unit(hp,HOOP);const mid={x:hp.x<25?1:-1,y:0};
+        out[a1]={x:hp.x+up.x*2.3,y:hp.y+up.y*2.3};out[a2]={x:hp.x+mid.x*2.3,y:hp.y+mid.y*0.5};used.add(a1);used.add(a2);
+        const key=holder+'@'+catchT.toFixed(2);if(key!==trapKey&&dist(def[a1],hp)<6&&dist(def[a2],hp)<6){trapKey=key;ev({kind:'trap',t:t_cur,text:'X'+(a1+1)+' and X'+(a2+1)+' trap #'+holder});}
+      }
+    }
+    for(let i=0;i<5;i++){if(used.has(i))continue;
+      let near=null,nd=10;for(const id of IDS){if(id===holder)continue;const d=dist(S.pos[id],sp[i]);if(d<nd){nd=d;near=S.pos[id];}}
+      if(near){const u=unit(near,HOOP);out[i]=lerpP(sp[i],{x:near.x+u.x*2,y:near.y+u.y*2},0.55);}}
+    return out;
   }
   function zoneTargets(S,B){
     const bz=adjust?learn.zbias:{x:0,y:0};
@@ -951,7 +1016,18 @@ function simulate(tl,play,o){
   let postTried=-1;
   function decide(S,t){
     const h=holder;const hp=S.pos[h];const d=closest(def,hp);
-    if(hp.x<0||hp.x>50||hp.y<0||hp.y>47){const ib=bestPass(S,h,t,0.45);if(ib)startPass(S,h,ib.id,ib.post?null:'read',t);return;}
+    if(FULL&&inBounds(hp)&&dist(hp,HOOP)>30){
+      const trapped=def&&def.filter(d=>dist(d,hp)<4.2).length>=2;
+      if(trapped||t-catchT>1.1){
+        let best=null,bs=-1e9;
+        for(const id of IDS){if(id===h)continue;const rp=S.pos[id];const pd=dist(hp,rp);if(pd<6||pd>45||!laneClear(def,hp,rp))continue;
+          const d=closest(def,rp);const closeIn=(pd/PASS_SPEED+0.25)*R.max*0.35;if(d-closeIn<3.2)continue;
+          const sc=(hp.y-rp.y)*0.6+d;if(sc>bs){bs=sc;best=id;}}
+        if(best){ev({kind:'presspass',t,from:h,to:best,trapped});startPass(S,h,best,null,t);return;}
+      }
+      return;
+    }
+    if(!inBounds(hp)){const ib=bestPass(S,h,t,0.45);if(ib)startPass(S,h,ib.id,ib.post?null:'read',t);return;}
     if(dist(hp,HOOP)<=10&&!S.moving.includes(h)&&!ovr[h]&&postTried!==catchT&&t-catchT<0.6)return;
     if(dist(hp,HOOP)<=10&&!S.moving.includes(h)&&!ovr[h]&&postTried!==catchT){
       postTried=catchT;
@@ -1029,7 +1105,10 @@ function simulate(tl,play,o){
       }
     }
     if(k===0&&hasD){
-      if(mode==='man')def=IDS.map((_,i)=>manTarget(i,S,P[holder]));
+      t_cur=t;
+      if(pressOn)def=PRESSES[mode0].map(([x,y])=>({x,y}));
+      if(pressOn)def=pressTargets(S,P[holder]);
+      else if(mode==='man')def=IDS.map((_,i)=>manTarget(i,S,P[holder]));
       else{def=ZONES[mode].map(([x,y])=>({x,y}));def=zoneTargets(S,P[holder]);}
       def=def.map(p=>({x:p.x,y:p.y}));
     }
@@ -1040,7 +1119,7 @@ function simulate(tl,play,o){
     if(air&&air.kind==='pass'){
       const tgt={x:P[air.to].x+0.95,y:P[air.to].y-0.95};const d=dist(air.p,tgt);const step=PASS_SPEED*DT;
       if(d<=Math.max(0.9,step)){holder=air.to;caught={id:air.to,from:air.from};air=null;catchT=t;
-        if(smart){const cp=P[holder];const inb=cp.x>=0&&cp.x<=50&&cp.y>=0&&cp.y<=47;const e=inb?canShoot(holder,cp,closest(def,cp),t):null;if(e&&e.ok)pendingShot={id:holder,at:t+0.25};}}
+        if(smart){const cp=P[holder];const inb=inBounds(cp);const e=inb?canShoot(holder,cp,closest(def,cp),t):null;if(e&&e.ok)pendingShot={id:holder,at:t+0.25};}}
       else{const u=unit(air.p,tgt);air.p={x:air.p.x+u.x*step,y:air.p.y+u.y*step};
         if(live&&def&&air.risky){def.forEach((dd,i)=>{if(!air||air.rolled.has(i))return;if(dist(dd,air.p)<0.9&&dist(dd,tgt)>1.5){air.rolled.add(i);if(rng()<0.3){const info={kind:'steal',t,id:air.from,by:i+1,text:'X'+(i+1)+' steals the pass from #'+air.from};ev(info);ended=info;endAt=t+1.2;air=null;holder=null;}}});}}
     }else if(air&&air.kind==='shot'){
@@ -1050,7 +1129,22 @@ function simulate(tl,play,o){
     if(drive&&!ended)driveStep(S,t);
     if(!air&&!ended&&holder){
       const ph=st.ph;
-      if(!drive&&ph.pass&&st.tau>=ph.moveT&&!passDone.has(st.k)&&!pendingShot){
+      if(!drive&&ph.look&&ph.look.valid&&st.tau>=ph.moveT&&!lookDone.has(st.k)&&!pendingShot){
+        lookDone.add(st.k);
+        const to=ph.look.to;
+        if(holder!==to){
+          let open=false;
+          if(smart&&def){
+            const hp=P[holder],rp=P[to];const pd=dist(hp,rp);const d=closest(def,rp);
+            const cutting=S.moving.includes(to);const closeIn=(pd/PASS_SPEED+0.25)*R.max*(cutting?0.15:0.4);
+            const e=shotEval(rp,d-closeIn,RT(to));
+            open=laneClear(def,hp,rp)&&pd>=4&&pd<=38&&((e&&(d-closeIn+1.5)>=needFor(to,e,t))||d-closeIn>=5);
+          }
+          if(open){ev({kind:'look',t,from:holder,to,open:true});startPass(S,holder,to,null,t);}
+          else if(hasD)ev({kind:'look',t,from:holder,to,open:false});
+        }
+      }
+      if(!air&&!drive&&ph.pass&&st.tau>=ph.moveT+(ph.lookT||0)&&!passDone.has(st.k)&&!pendingShot){
         if(smart){if(holder===ph.pass.to)passDone.add(st.k);else if(laneClear(def,P[holder],P[ph.pass.to])||st.tau>=ph.dur-0.05){passDone.add(st.k);if(laneClear(def,P[holder],P[ph.pass.to]))startPass(S,holder,ph.pass.to,null,t);}}
         else passDone.add(st.k);
         if(!smart){
@@ -1066,7 +1160,9 @@ function simulate(tl,play,o){
     let helper=-1,threat=null;
     if(hasD){
       prevDef=def.map(p=>({x:p.x,y:p.y}));
-      let tg=mode==='man'?IDS.map((_,i)=>manTarget(i,S,B)):zoneTargets(S,B);
+      t_cur=t;
+      if(pressOn&&!air&&holder&&inBounds(P[holder])&&P[holder].y<47){pressOn=false;if(!ended)ev({kind:'def',t,text:'Ball crosses half court. The press drops back to man.'});}
+      let tg=pressOn?pressTargets(S,B):mode==='man'?IDS.map((_,i)=>manTarget(i,S,B)):zoneTargets(S,B);
       if(helpOn&&mode==='man'&&!ended){
         for(const id of IDS){
           const p=P[id];const isDriver=drive&&drive.id===id;
@@ -1137,7 +1233,7 @@ function simulate(tl,play,o){
     else ball={x:HOOP.x,y:HOOP.y,r:0.6};
     frames.push({off:clonePos(P),ball,def:def?def.map(p=>({x:p.x,y:p.y})):null,stuck:stuck.map(s=>s>0),open,
       helper,threat:threat&&helper>=0?threat.id:null,driver:drive?drive.id:null,cuts:IDS.filter(id=>ovr[id]&&ovr[id].mode==='cut').map(id=>[id,ovr[id].kind]),k:st.k,c:st.ph.c,src:st.ph.src,mirror:st.ph.mirror,
-      clock:live?Math.max(0,limit-t):null,ended:ended&&t>=ended.t?ended:null});
+      looking:(!air&&holder&&st.ph.look&&st.ph.look.valid&&st.tau>=st.ph.moveT&&st.tau<st.ph.moveT+(st.ph.lookT||0))?[holder,st.ph.look.to]:null,clock:live?Math.max(0,limit-t):null,ended:ended&&t>=ended.t?ended:null});
     if(!drive)sT+=DT;
   }
   for(const id in run){if(!ended&&tl.total-run[id].t0>=0.35)ev({kind:'open',id,t:run[id].t0,d:run[id].max});}
@@ -1184,9 +1280,9 @@ let shotClock=35;
 const live={on:false,sim:null,results:[],learn:null,olearn:null,recorded:false,wait:0};
 let drag=null,userTouched=false;
 try{const pr=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');
-  if(pr.defense in {off:1,man:1,'23':1,'32':1,'131':1})defense=pr.defense;
+  if(pr.defense in {off:1,man:1,'23':1,'32':1,'131':1,p221:1,p1211:1})defense=pr.defense;
   if(pr.react in REACT)react=pr.react;
-  if(['arrange','cut','dribble','screen','pass','erase'].includes(pr.tool))tool=pr.tool;
+  if(['arrange','cut','dribble','screen','pass','look','erase'].includes(pr.tool))tool=pr.tool;
   if(pr.offMode==='smart'||pr.offMode==='script')offMode=pr.offMode;
   if(typeof pr.adjust==='boolean')adjust=pr.adjust;
   if(typeof pr.offAdjust==='boolean')offAdjust=pr.offAdjust;
@@ -1234,6 +1330,12 @@ const TL=()=>tlCache||(tlCache=buildTimeline(play,undefined,flowArg(false)));
 const TLLIVE=()=>tlLiveCache||(tlLiveCache=buildTimeline(play,14,flowArg(true)));
 const SIM=()=>(live.on&&live.sim)?live.sim:simCache||(simCache=simulate(TL(),play,{defense,react,smart:offMode==='smart',adjust,offAdjust,minPct,ratings:ratingsMap()}));
 const PREV=()=>defense==='off'?null:(prevCache||(prevCache=simulate(TL(),play,{defense,react,smart:false,adjust:false,ratings:ratingsMap()})));
+function applyCourt(){
+  const full=play.court==='full';COURT_H=full?94:47;
+  const c=$('court');c.setAttribute('viewBox',full?'-4 -4 58 102':'-4 -4 58 55');c.classList.toggle('full',full);
+  $('fc-lines').style.display=full?'':'none';$('hc-mid').style.display=full?'none':'';
+  if(!full&&PRESSES[defense]){defense='man';}
+}
 function invalidate(){tlCache=null;simCache=null;prevCache=null;tlLiveCache=null;flowCache=null;}
 function invalidateSim(){simCache=null;prevCache=null;}
 const frameAt=(sim,tt)=>sim.frames[clamp(Math.round(tt/DT),0,sim.frames.length-1)];
@@ -1270,8 +1372,13 @@ function passMarkup(a,b){
   const poly=[s,e];const l2=dist(s,e);
   return`<path class="ln pass" d="${dPath(trimPoly(poly,l2-0.6))}"/>`+arrowHead(poly,l2);
 }
+function lookMarkup(a,b,cls){
+  const L=dist(a,b);if(L<3)return'';const u=unit(a,b);const s0={x:a.x+u.x*1.5,y:a.y+u.y*1.5},e0={x:b.x-u.x*2.3,y:b.y-u.y*2.3};
+  return`<g class="${cls||''}"><path class="ln lookln" d="M${f(s0.x)} ${f(s0.y)}L${f(e0.x)} ${f(e0.y)}"/><circle class="lookring" cx="${f(b.x)}" cy="${f(b.y)}" r="2.2"/></g>`;
+}
 function phaseMarkup(ph){
   let s='';for(const id of IDS)if(ph.paths[id])s+=actionMarkup(ph.paths[id]);
+  if(ph.look&&ph.look.valid)s+=lookMarkup(ph.look.a,ph.look.b);
   if(ph.pass&&ph.pass.valid)s+=passMarkup(ph.pass.a,ph.pass.b);return s;
 }
 const offM=(id,p)=>{const j=esc(jersey(id));const fs=j.length>=3?1.15:j.length===2?1.5:1.95;return`<g class="o" transform="translate(${f(p.x)} ${f(p.y)})"><circle r="1.5"/><text style="font-size:${fs}px">${j}</text></g>`;};
@@ -1286,6 +1393,7 @@ function shotText0(e){
   return'#'+e.id+' takes '+art+' '+e.kindName+how;
 }
 function renderCourt(){
+  applyCourt();
   const tl=TL();let s='';
   if(view==='edit'){
     const ph=tl.phases[cur];
@@ -1293,6 +1401,7 @@ function renderCourt(){
     s+=`<g>${phaseMarkup(ph)}</g>`;
     if(drag&&drag.kind==='draw'&&drag.pts.length>1){const poly=smooth(drag.pts);s+=`<g class="prev">${actionMarkup({poly,len:polyLen(poly),type:drag.type})}</g>`;}
     if(drag&&drag.kind==='pass'){s+=`<g class="prev">${passMarkup(ph.end[drag.from],drag.cur)}</g>`;}
+    if(drag&&drag.kind==='look'){s+=`<g class="prev">${lookMarkup(ph.end[drag.from],drag.cur)}</g>`;}
     const pv=PREV();
     if(pv){const fr=frameAt(pv,ph.t0);IDS.forEach((id,i)=>s+=defM(id,fr.def[i],false));}
     for(const id of IDS)s+=offM(id,ph.start[id]);
@@ -1309,6 +1418,7 @@ function renderCourt(){
     }
     for(const id of IDS)s+=offM(id,fr.off[id]);
     for(const [cid,ck] of (fr.cuts||[]))s+=`<text class="opentag" style="fill:var(--accent)" x="${f(fr.off[cid].x)}" y="${f(fr.off[cid].y-2.2)}">${{backdoor:'Backdoor',curl:'Curl',slip:'Slip',give:'Cut'}[ck]}</text>`;
+    if(fr.looking)s+=lookMarkup(fr.off[fr.looking[0]],fr.off[fr.looking[1]],'lookon')+`<text class="opentag" style="fill:var(--accent)" x="${f(fr.off[fr.looking[1]].x)}" y="${f(fr.off[fr.looking[1]].y+3.6)}">Look</text>`;
     if(fr.driver)s+=`<text class="opentag" style="fill:var(--accent)" x="${f(fr.off[fr.driver].x)}" y="${f(fr.off[fr.driver].y-2.2)}">Drive</text>`;
     s+=ballM(fr.ball,fr.ball.r);
     if(fr.src==='flow'&&tlp.flow)s+=`<text class="cyclelabel" x="1" y="46">In ${esc(tlp.flow.name)}: time through ${fr.c+1}${fr.mirror?' (flipped)':''}</text>`;
@@ -1358,6 +1468,7 @@ function renderHint(){
   else if(tool==='cut')msg='Drag from a player to draw their cut. Tap a player to edit them or sub.';
   else if(tool==='dribble')msg='Drag from #'+jersey(h)+' to draw a dribble. Only the ball handler can dribble.';
   else if(tool==='screen')msg='Drag from a player to the spot where they set the screen.';
+  else if(tool==='look')msg='Drag from #'+jersey(h)+' to a teammate to show a look. The ball stays with #'+jersey(h)+' unless the offense reads that he\u2019s open.';
   else if(tool==='pass')msg='Drag from #'+jersey(h)+' to a teammate. The pass happens after this phase\u2019s movement.';
   else if(tool==='erase')msg='Tap a line to remove it.';
   $('hint').textContent=msg;
@@ -1411,7 +1522,8 @@ function renderSettings(){
   const bs=$('ball-sel');bs.textContent='';
   for(const id of IDS){const b=document.createElement('button');b.textContent='#'+jersey(id);b.setAttribute('aria-pressed',String(play.ball===id));
     b.onclick=()=>{if(play.ball===id)return;snap();play.ball=id;changed();toast('#'+jersey(id)+' starts with the ball.');};bs.appendChild(b);}
-  const p0=play.phases[0].pass;const st0=play.start[play.ball];const oobStart=st0.x<0||st0.x>50||st0.y<0||st0.y>47;
+  const p0=play.phases[0].pass;const st0=play.start[play.ball];const oobStart=!inBounds(st0);
+  $('court-note').textContent=play.court==='full'?'Your team attacks the top basket. Presses are under Defense.':'';
   $('ball-note').textContent=p0&&p0.from!==play.ball?'Phase 1\u2019s pass starts from #'+jersey(p0.from)+', who no longer has the ball. Erase it and redraw it from #'+jersey(play.ball)+'.':oobStart?'#'+jersey(play.ball)+' starts out of bounds as the inbounder.':'';
   const fos=$('folder-sel');fos.textContent='';
   {const add=(v,tx)=>{const o2=document.createElement('option');o2.value=v;o2.textContent=tx;fos.appendChild(o2);};add('','Unfiled');for(const fo of folders)add(fo.id,fo.name);
@@ -1438,7 +1550,8 @@ function renderSide(){
   $('note-title').textContent='Phase '+(cur+1)+' notes';
   const ta=$('ph-note');if(document.activeElement!==ta)ta.value=play.phases[cur].note||'';
   renderSettings();
-  document.querySelectorAll('#def-seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.def===defense)));
+  document.querySelectorAll('#def-seg button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.def===defense));if(b.dataset.def.startsWith('p'))b.hidden=play.court!=='full';if(b.dataset.def==='man')b.textContent=play.court==='full'?'Man press':'Man';});
+  $('court-sel').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.court===play.court)));
   document.querySelectorAll('#react-seg button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.react===react));b.disabled=defense==='off';});
   $('adjust').checked=adjust;$('adjust').disabled=defense==='off';
   $('offadj').checked=offAdjust;$('offadj').disabled=defense==='off'||(!live.on&&offMode!=='smart');
@@ -1457,6 +1570,9 @@ function eventRow(e){
   else if(e.kind==='rule'){dot='o';main=e.text;meta='Rule at '+fmtTime(e.t);}
   else if(e.kind==='counter'){dot='o';main=e.text;meta=(e.ckind==='give'?'Rule at ':'Counter at ')+fmtTime(e.t);}
   else if(e.kind==='off'){dot='o';main=e.text;meta='Offense adjusts after the possession';}
+  else if(e.kind==='trap'){dot='d';main=e.text;meta='At '+fmtTime(e.t);}
+  else if(e.kind==='presspass'){dot='o';main=e.trapped?'#'+e.from+' beats the trap with a pass to #'+e.to:'#'+e.from+' moves it up the floor to #'+e.to;meta='At '+fmtTime(e.t);}
+  else if(e.kind==='look'){dot=e.open?'g':'w';main=e.open?'#'+e.from+' looks for #'+e.to+' and he\u2019s open: throws it':'#'+e.from+' looks for #'+e.to+', not open: keeps it';meta='First look at '+fmtTime(e.t);}
   else if(e.kind==='drive'){dot='o';main=e.text;meta='At '+fmtTime(e.t);}
   else if(e.kind==='kick'){dot='o';main='#'+e.from+' kicks it out to #'+e.to;meta='Off the drive at '+fmtTime(e.t);}
   else if(e.kind==='stopped'){dot='d';main=e.text;meta='At '+fmtTime(e.t);}
@@ -1890,11 +2006,12 @@ function eraseAt(p){
   const tl=TL();const ph=tl.phases[cur];const P=play.phases[cur];
   let best=null,bd=1.4;
   if(ph.pass&&ph.pass.valid){const d=segDist(p,ph.pass.a,ph.pass.b);if(d<bd){bd=d;best={pass:true};}}
+  if(ph.look&&ph.look.valid){const d=Math.min(segDist(p,ph.look.a,ph.look.b),Math.abs(dist(p,ph.look.b)-2.2));if(d<bd){bd=d;best={look:true};}}
   for(const id of IDS){const pa=ph.paths[id];if(pa){const d=polyDist(p,pa.poly);if(d<bd){bd=d;best={id};}}}
   if(!best){const id=hitPlayer(p,ph.start);if(id&&P.acts[id])best={id};}
   if(!best&&P.pass&&hitPlayer(p,ph.start)===P.pass.from)best={pass:true};
   if(!best){toast('Tap a line to remove it.');return;}
-  snap();if(best.pass)P.pass=null;else delete P.acts[best.id];changed();
+  snap();if(best.look)P.look=null;else if(best.pass)P.pass=null;else delete P.acts[best.id];changed();
 }
 function syncCur(){const tl=live.on?TLLIVE():TL();const fr=frameAt(SIM(),t);const ph=tl.phases[fr.k];if(ph.src==='main')cur=ph.j;}
 
@@ -1912,6 +2029,10 @@ svg.addEventListener('pointerdown',e=>{
     const id=hitPlayer(p,ph.start);if(!id)return;
     if(tool==='dribble'&&id!==ph.holder){toast('Only #'+jersey(ph.holder)+' has the ball in this phase.');return;}
     drag={kind:'draw',id,type:tool,pts:[ph.start[id]]};
+  }else if(tool==='look'){
+    const id=hitPlayer(p,ph.start)||hitPlayer(p,ph.end);if(!id)return;
+    if(id!==ph.holder){toast('Looks start from #'+jersey(ph.holder)+', who has the ball in this phase.');return;}
+    drag={kind:'look',from:id,cur:p};
   }else if(tool==='pass'){
     const id=hitPlayer(p,ph.start)||hitPlayer(p,ph.end);if(!id)return;
     if(id!==ph.holder){toast('Passes start from #'+jersey(ph.holder)+', who has the ball in this phase.');return;}
@@ -1924,7 +2045,7 @@ svg.addEventListener('pointermove',e=>{
   if(drag.kind==='move'){play.start[drag.id]=clampCourt({x:p.x+drag.off.x,y:p.y+drag.off.y});drag.moved=true;invalidate();renderCourt();}
   else if(drag.kind==='ball'){drag.p=p;renderCourt();}
   else if(drag.kind==='draw'){const q=clampCourt(p);if(dist(drag.pts[drag.pts.length-1],q)>=0.35){drag.pts.push(q);renderCourt();}}
-  else if(drag.kind==='pass'){drag.cur=p;renderCourt();}
+  else if(drag.kind==='pass'||drag.kind==='look'){drag.cur=p;renderCourt();}
 });
 function endDrag(e,cancel){
   if(!drag)return;const d=drag;drag=null;const p=e?svgPt(e):null;const tl=TL();const ph=tl.phases[cur];const P=play.phases[cur];
@@ -1935,6 +2056,10 @@ function endDrag(e,cancel){
     if(polyLen(d.pts)<1.2){renderCourt();openPlayerCard(d.id);return;}
     const pts=simplifyPts(d.pts,0.8).slice(1);if(!pts.length){renderCourt();return;}
     snap();P.acts[d.id]={type:d.type,pts};changed();
+  }else if(d.kind==='look'){
+    const to=hitPlayer(p,ph.end,2.6);
+    if(to&&to!==d.from){snap();P.look={from:d.from,to};changed();toast('#'+jersey(d.from)+' looks for #'+jersey(to)+'. The ball stays unless he\u2019s open.');}
+    else renderCourt();
   }else if(d.kind==='pass'){
     const to=hitPlayer(p,ph.end,2.6);
     if(to&&to!==d.from){snap();P.pass={from:d.from,to};changed();}
@@ -2054,6 +2179,19 @@ $('add-player').onclick=()=>{
 $('share-play').addEventListener('change',e=>{play.shared=e.target.checked;markDirty();doSave();renderList();renderSettings();toast(play.shared?'Shared with your team.':'No longer shared with your team.');});
 $('team-view-btn').onclick=()=>{location.hash=(LEVELS.find(l=>l.id===level)||LEVELS[0]).hash;};
 $('ro-back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);startMode();};
+function pressBreakSetup(){
+  play.start={'1':{x:20,y:96},'2':{x:12,y:82},'3':{x:38,y:82},'4':{x:25,y:66},'5':{x:25,y:50}};play.ball='1';
+  play.phases[0].note='Press break. #1 inbounds from the baseline.';
+}
+document.querySelectorAll('#court-sel button').forEach(b=>b.onclick=()=>{
+  const c=b.dataset.court;if(c===play.court)return;snap();play.court=c;
+  const empty=play.phases.every(q=>!Object.keys(q.acts).length&&!q.pass&&!q.look);
+  if(c==='full'&&empty){pressBreakSetup();toast('Full court. Players start in a press-break set.');}
+  else if(c==='half'){for(const id of IDS){const p=play.start[id];if(p.y>49)play.start[id]={x:p.x,y:Math.min(46,p.y-47)};}toast('Half court.');}
+  else toast('Full court. Your drawn moves stay where they are.');
+  if(c==='half'&&PRESSES[defense]){defense='man';savePrefs();}
+  changed();
+});
 $('folder-sel').addEventListener('change',e=>{play.folder=e.target.value;markDirty();renderList();toast('Moved to '+folderName(play.folder)+'.');});
 $('add-folder').onclick=()=>{const r=$('new-folder-input');r.hidden=!r.hidden;if(!r.hidden){r.value='';r.focus();}};
 $('new-folder-input').addEventListener('keydown',e=>{
@@ -2099,7 +2237,7 @@ document.addEventListener('keydown',e=>{
   const tg=e.target;if(tg&&(tg.tagName==='INPUT'&&tg.type!=='range'&&tg.type!=='checkbox'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'))return;
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo();return;}
   if(e.metaKey||e.ctrlKey||e.altKey)return;
-  const map={a:'arrange',c:'cut',d:'dribble',s:'screen',p:'pass',e:'erase'};
+  const map={a:'arrange',c:'cut',d:'dribble',s:'screen',p:'pass',l:'look',e:'erase'};
   const k=e.key.toLowerCase();
   if(map[k]){tool=map[k];savePrefs();if(view!=='edit'){toEdit();}renderAll();}
   else if(e.key===' '){e.preventDefault();togglePlay();}
@@ -2280,3 +2418,5 @@ else{
 
 </body>
 </html>
+
+      
