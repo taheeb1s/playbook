@@ -453,6 +453,7 @@ body.ro .backup-sec,body.ro #export-play{display:none!important}
         <button data-def="23">2-3 zone</button>
         <button data-def="32">3-2 zone</button>
         <button data-def="131">1-3-1 zone</button>
+        <button data-def="113">1-1-3 zone</button>
         <button data-def="p221" hidden>2-2-1 press</button>
         <button data-def="p1211" hidden>1-2-1-1 press</button>
       </div>
@@ -539,7 +540,12 @@ body.ro .backup-sec,body.ro #export-play{display:none!important}
 // A team website file carries its plays here; the live app leaves it empty.
 let STATIC=window.__TEAM_DATA__||null;
 // A player link carries the plays in the address itself: #l=jv&p=...
-const LINK=(()=>{try{const h=new URLSearchParams(location.hash.slice(1));const p=h.get('p');return p?{p,l:h.get('l')}:null;}catch(e){return null;}})();
+const parseLink=hash=>{try{const h=new URLSearchParams(String(hash||'').replace(/^#/,''));const p=h.get('p');return p?{p,l:h.get('l')}:null;}catch(e){return null;}};
+const PAGE=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+const LAST_LINK_KEY='playbook-last-player-link';
+let LINK=parseLink(location.hash);
+// view.html opened from the home screen: reopen the last player link
+if(!LINK&&PAGE==='view.html'){try{LINK=parseLink(localStorage.getItem(LAST_LINK_KEY));}catch(e){}}
 let linkLevel=null;
 // The page's own source, captured before anything renders, for building the team website file.
 const SRC=(()=>{try{
@@ -547,6 +553,19 @@ const SRC=(()=>{try{
   const bc=document.body.cloneNode(true);bc.querySelectorAll('script').forEach(x=>x.remove());
   const cs=document.currentScript;return{head:hc.innerHTML,body:bc.innerHTML,app:cs?cs.textContent:''};
 }catch(e){return null;}})();
+// Installable app on a regular website (not inside Claude)
+(function pwa(){try{
+  if(!/^https?:$/.test(location.protocol)||/claude/i.test(location.hostname))return;
+  const add=(tag,attrs)=>{const el=document.createElement(tag);for(const k in attrs)el.setAttribute(k,attrs[k]);document.head.appendChild(el);};
+  add('meta',{name:'theme-color',content:'#1F4FD1'});
+  add('meta',{name:'mobile-web-app-capable',content:'yes'});
+  add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});
+  add('meta',{name:'apple-mobile-web-app-status-bar-style',content:'default'});
+  add('link',{rel:'apple-touch-icon',href:'apple-touch-icon.png'});
+  add('link',{rel:'icon',type:'image/png',href:'icon-192.png'});
+  if(PAGE!=='view.html')add('link',{rel:'manifest',href:PAGE==='coach.html'?'coach.webmanifest':'manifest.webmanifest'});
+  if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}catch(e){}})();
 // ---------------- constants
 const IDS=['1','2','3','4','5'];
 const HOOP={x:25,y:5.25};
@@ -559,7 +578,8 @@ const PRESSES={
 const ZONES={
   '23':[[18.5,19],[31.5,19],[12,9],[38,9],[25,7.5]],
   '32':[[25,25],[13.5,18],[36.5,18],[18,8.5],[32,8.5]],
-  '131':[[25,28],[11,17],[25,15],[39,17],[25,6.5]]
+  '131':[[25,28],[11,17],[25,15],[39,17],[25,6.5]],
+  '113':[[25,27],[25,17.5],[12,8],[38,8],[25,6.5]]
 };
 const PASS_SPEED=38;
 const LS_KEY='bobcats-playbook-v1';
@@ -1280,7 +1300,7 @@ let shotClock=35;
 const live={on:false,sim:null,results:[],learn:null,olearn:null,recorded:false,wait:0};
 let drag=null,userTouched=false;
 try{const pr=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');
-  if(pr.defense in {off:1,man:1,'23':1,'32':1,'131':1,p221:1,p1211:1})defense=pr.defense;
+  if(pr.defense in {off:1,man:1,'23':1,'32':1,'131':1,'113':1,p221:1,p1211:1})defense=pr.defense;
   if(pr.react in REACT)react=pr.react;
   if(['arrange','cut','dribble','screen','pass','look','erase'].includes(pr.tool))tool=pr.tool;
   if(pr.offMode==='smart'||pr.offMode==='script')offMode=pr.offMode;
@@ -2401,10 +2421,13 @@ $('player-link-btn').onclick=makePlayerLink;
 $('link-copy').onclick=copyLink;
 $('link-done').onclick=()=>{$('link-modal').hidden=true;};
 renderBrand();
-if(STATIC){initStatic();}
+if(!STATIC&&!LINK&&PAGE==='view.html'){
+  readOnly=true;offMode='script';document.body.classList.add('static');teamMsg='Open the player link your coach sent you.';renderTeamBar();setStatus('');renderAll();
+}
+else if(STATIC){initStatic();}
 else if(LINK){
   readOnly=true;offMode='script';document.body.classList.add('static');renderTeamBar();setStatus('Loading plays…');renderAll();
-  unpackData(LINK.p).then(d=>{STATIC=expandLinkData(d);if(LINK.l&&LEVELS.some(x=>x.id===LINK.l))linkLevel=LINK.l;initStatic();})
+  unpackData(LINK.p).then(d=>{STATIC=expandLinkData(d);try{localStorage.setItem(LAST_LINK_KEY,'#'+(LINK.l?'l='+LINK.l+'&':'')+'p='+LINK.p);}catch(e){}if(LINK.l&&LEVELS.some(x=>x.id===LINK.l))linkLevel=LINK.l;initStatic();})
     .catch(()=>{teamMsg='This link didn\u2019t open. It may have been cut off. Ask your coach to send it again.';setStatus('');renderAll();});
 }
 else{
@@ -2418,5 +2441,3 @@ else{
 
 </body>
 </html>
-
-      
